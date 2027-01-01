@@ -14,5 +14,7 @@ public record ReportSummary(
         long paymentsCompletedCount,
         long attendanceEvents,
         long accessDenied,
+        long uniqueAttendanceToday,
+        long uniqueDeniedToday,
         List<Map<String, Object>> devices) {
 }

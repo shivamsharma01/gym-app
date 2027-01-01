@@ -21,6 +21,7 @@ import com.example.gym.payment.PaymentStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -42,6 +43,9 @@ public class ReportService {
     private final AttendanceEventRepository attendanceEventRepository;
     private final DeviceRepository deviceRepository;
     private final DeviceReachability reachability;
+
+    /** Gym calendar day for dashboard attendance. Punches are stored in UTC. */
+    static final ZoneId GYM_ZONE = ZoneId.of("Asia/Kolkata");
 
     public ReportService(MemberRepository memberRepository,
                          MembershipRepository membershipRepository,
@@ -84,6 +88,13 @@ public class ReportService {
                 .map(device -> deviceRow(device, connection.get(device.getId())))
                 .toList();
 
+        LocalDate gymToday = LocalDate.now(GYM_ZONE);
+        Instant todayStart = gymToday.atStartOfDay(GYM_ZONE).toInstant();
+        Instant todayEnd = gymToday.plusDays(1).atStartOfDay(GYM_ZONE).toInstant();
+        List<AttendanceEvent> todayPunches = attendanceEventRepository
+                .findByTenantIdAndOccurredAtGreaterThanEqualAndOccurredAtLessThanOrderByOccurredAtDesc(
+                        tenantId, todayStart, todayEnd);
+
         return new ReportSummary(
                 memberRepository.countByTenantId(tenantId),
                 memberRepository.countByTenantIdAndStatus(tenantId, MemberStatus.ACTIVE),
@@ -97,7 +108,31 @@ public class ReportService {
                         tenantId, fromInstant, toInstant),
                 attendanceEventRepository.countByTenantIdAndResultAndOccurredAtGreaterThanEqualAndOccurredAtLessThan(
                         tenantId, AccessResult.DENIED, fromInstant, toInstant),
+                uniquePeople(todayPunches, AccessResult.GRANTED),
+                uniquePeople(todayPunches, AccessResult.DENIED),
                 devices);
+    }
+
+    /**
+     * Distinct people for one result. A mapped member counts once across readers; an unmapped
+     * punch counts by reader and device user id.
+     */
+    static long uniquePeople(List<AttendanceEvent> punches, AccessResult result) {
+        return punches.stream()
+                .filter(event -> event.getResult() == result)
+                .map(ReportService::personKey)
+                .collect(Collectors.toSet())
+                .size();
+    }
+
+    private static String personKey(AttendanceEvent event) {
+        if (event.getMemberId() != null) {
+            return "m:" + event.getMemberId();
+        }
+        if (event.getDeviceUserId() != null && !event.getDeviceUserId().isBlank()) {
+            return "u:" + event.getDeviceId() + ":" + event.getDeviceUserId();
+        }
+        return "f:" + event.getDeviceId() + ":" + event.getFingerprint();
     }
 
     @Transactional(readOnly = true)

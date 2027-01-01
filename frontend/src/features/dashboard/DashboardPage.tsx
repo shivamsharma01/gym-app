@@ -43,6 +43,8 @@ type Summary = {
   paymentsCompletedCount: number
   attendanceEvents: number
   accessDenied: number
+  uniqueAttendanceToday: number
+  uniqueDeniedToday: number
   devices: { id: string; name: string; connectionState: string }[]
 }
 
@@ -117,9 +119,9 @@ export function DashboardPage() {
                 to={has('MEMBERSHIP_VIEW') ? '/app/memberships' : undefined}
               />
               <StatCard
-                label="Attendance events"
-                value={summary.data.attendanceEvents}
-                hint={`${summary.data.accessDenied} access denied`}
+                label="Unique attendance"
+                value={summary.data.uniqueAttendanceToday}
+                hint={`${summary.data.uniqueDeniedToday} unique denied today`}
                 to={has('ATTENDANCE_VIEW') ? '/app/attendance' : undefined}
               />
             </div>

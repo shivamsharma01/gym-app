@@ -603,8 +603,10 @@ public sealed class BackendLink : IAsyncDisposable, IFaceTransfer
                 var id = mid.GetString();
                 if (!string.IsNullOrWhiteSpace(id))
                 {
-                    Resolve(id, envelope.Type == ProtocolTypes.Ack);
+                    // Clear the outbox before waking the waiter. SendAndAwaitAckAsync returning
+                    // true means the list is accepted and no longer pending.
                     _outbox.Acknowledge(id);
+                    Resolve(id, envelope.Type == ProtocolTypes.Ack);
                 }
             }
         }

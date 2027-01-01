@@ -47,7 +47,9 @@ class PublicEnquiryReportsAndSettingsIT extends AbstractIntegrationTest {
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/v1/reports/summary").header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.membersTotal").value(0));
+                .andExpect(jsonPath("$.membersTotal").value(0))
+                .andExpect(jsonPath("$.uniqueAttendanceToday").value(0))
+                .andExpect(jsonPath("$.uniqueDeniedToday").value(0));
     }
 
     @Test
